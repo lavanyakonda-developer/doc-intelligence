@@ -1,7 +1,7 @@
 """Docling: layout model + RapidOCR, run locally. Outputs Markdown.
 
 RapidOCR (onnxruntime) rather than ocrmac: ocrmac uses Apple's Vision framework, which
-only exists on macOS. Results measured with it couldn't be reproduced on Cloud Run (Linux).
+only exists on macOS. Results measured with it couldn't be reproduced on a Linux server or in CI.
 """
 
 from functools import cached_property
@@ -27,8 +27,8 @@ class DoclingParser:
             ocr_options=RapidOcrOptions(lang=["en"]),  # default is ['ch']
             do_table_structure=True,
             # CPU, not 'auto': (1) device=auto picks Apple MPS, whose current torch build calls a
-            # Metal API missing on macOS 14.0 -> native NSException crash; (2) Cloud Run has no
-            # GPU, so CPU timings are the ones that predict production.
+            # Metal API missing on macOS 14.0 -> native NSException crash; (2) a typical server
+            # has no GPU, so CPU timings are the ones that predict production.
             accelerator_options=AcceleratorOptions(device="cpu", num_threads=8),
         )
         return DocumentConverter(

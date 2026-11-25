@@ -1,4 +1,5 @@
-"""LLM-facing output schema (layer 1 of D4). Converted to ContractRecord by to_record.py.
+"""LLM-facing output schema: what the model fills in. Normalized into the typed domain
+ContractRecord by to_record.py, so parsing dates and durations is code, not the model.
 
 Design rules:
 - Strict-mode compatible: every field required; "optional" = `X | None` (union with null).

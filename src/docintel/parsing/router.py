@@ -1,4 +1,4 @@
-"""Route each PDF to the cheapest parser that can read it (D6).
+"""Route each PDF to the cheapest parser that can read it.
 
 Usable text layer -> pypdf (free, most faithful). Otherwise -> vision LLM.
 """

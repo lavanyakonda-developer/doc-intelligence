@@ -25,7 +25,7 @@ from docintel.schema.normalize import normalize_doc_name
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "docs" / "RESULTS.md"
-PRODUCTION = "6-luna-low-extract_v3-pypdf-clean-r0"  # the shipped config (D6, D7)
+PRODUCTION = "6-luna-low-extract_v3-pypdf-clean-r0"  # the shipped model, prompt and parser
 
 
 def pct(x: float | None) -> str:

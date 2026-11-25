@@ -2,8 +2,8 @@
 
 Why pydantic-settings instead of os.getenv: a missing or malformed setting fails
 loudly at startup with a clear error, instead of surfacing as `None` deep inside
-an API call. On Cloud Run the same class reads real env vars injected from
-Secret Manager — no code change between local and prod.
+an API call. In a deployment the same class reads real environment variables
+(e.g. injected from a secret manager), with no code change between local and prod.
 """
 
 from functools import lru_cache

@@ -1,7 +1,7 @@
 """Find values written in a piece of text: dates and numbers.
 
-Shared by the ground-truth audit (D8) and the value<->evidence validator, so both use
-one implementation.
+Shared by the ground-truth audit (scripts/audit_ground_truth.py) and the value<->evidence
+validator, so both use one implementation.
 """
 
 import re

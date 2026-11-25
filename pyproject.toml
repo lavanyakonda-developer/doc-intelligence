@@ -40,8 +40,8 @@ observability = [
     "openinference-semantic-conventions==0.1.43",
     "opentelemetry-sdk==1.45.2",
 ]
-# Phase 3 parser comparison only (D6 keeps Docling out of production). Pulls in torch, so
-# it's opt-in: `uv sync --group research`. Keeps CI and the Docker image small.
+# Parser comparison only: production routes to pypdf or the vision LLM, never Docling.
+# Pulls in torch, so it's opt-in (`uv sync --group research`) and CI stays small.
 research = [
     "docling[rapidocr]>=2.150.0",
 ]

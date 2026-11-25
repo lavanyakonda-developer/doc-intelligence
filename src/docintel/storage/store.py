@@ -1,8 +1,8 @@
 """Where processed contracts live, and the questions you can ask of them.
 
 `ResultStore` is the interface the API depends on; `DuckDBStore` is the local
-implementation. The hosted backend is decided in Phase 9 (Cloud Run's disk is ephemeral),
-and only a new class implementing this interface should be needed then.
+implementation. A hosted deployment (where local disk is usually ephemeral) would need
+only a new class implementing this interface.
 
 Tables:
   contracts  one row per document: typed, flattened columns for analytics

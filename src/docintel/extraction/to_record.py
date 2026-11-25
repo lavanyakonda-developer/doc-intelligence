@@ -42,7 +42,7 @@ def to_record(doc_id: str, out: LLMExtraction) -> tuple[ContractRecord, list[str
             return "perpetual"
         if e.kind == "date":
             return parse_date(e.date)
-        # relative: our code does the arithmetic (D5.2), never the model
+        # relative: our code does the date arithmetic, never the model
         anchor = f[e.anchor or "effective_date"].value or f["agreement_date"].value
         if e.term is None or not isinstance(anchor, PartialDate):
             raise UnparseableError(f"relative expiration without term/anchor: {e}")

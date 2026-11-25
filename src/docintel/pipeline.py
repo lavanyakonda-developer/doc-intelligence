@@ -1,8 +1,8 @@
 """The product entry point: one PDF in, one validated ContractResult out.
 
-    route parser (D6) -> parse (cached) -> extract (D7) -> validate -> retry once (D9)
+    route parser -> parse (cached) -> extract -> validate -> retry failed fields once
 
-The CLI, the API (Phase 8) and the UI all call `process_pdf`, so they cannot drift apart.
+The CLI, the API and the demo export all call `process_pdf`, so they cannot drift apart.
 Every stage is cached on disk: re-processing the same file costs $0.
 """
 
@@ -21,7 +21,7 @@ from docintel.schema.types import ContractRecord
 from docintel.tracing import ids, mark_error, set_attrs, stage
 from docintel.validation.pipeline import process
 
-# The shipped configuration, chosen in D6 (routing) and D7 (model + prompt).
+# The shipped configuration: model and prompt picked on the dev set (docs/RESULTS.md).
 MODEL = "gpt-6-luna"
 EFFORT = "low"
 PROMPT = "extract_v3"

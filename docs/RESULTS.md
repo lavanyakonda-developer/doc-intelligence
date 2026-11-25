@@ -19,7 +19,7 @@ Same 6 contracts / 57 pages per row. `evidence_*` = share of CUAD's lawyer-highl
 <!-- parsers:end -->
 
 <!-- extraction:start -->
-> Numbers in this section predate the D8 ground-truth corrections. Current numbers, with confidence intervals, are in "Evaluation harness (Phase 6)" below.
+> Numbers in this section predate the ground-truth corrections (`evalsets/gt_overrides.json`). Current numbers, with confidence intervals, are in "Evaluation harness (Phase 6)" below.
 
 ## Extraction (Phase 4)
 

@@ -3,7 +3,7 @@
 A bounded thread pool, not asyncio: the work is blocking (pypdf, the OpenAI SDK's sync
 client), and threads let it run without blocking the event loop. Bounded, because every
 job may call a paid API; the pool size caps concurrent spend.
-Behind a small interface so a real queue (Cloud Tasks) can replace it at scale.
+Behind a small interface so a real task queue can replace it at scale.
 """
 
 import logging

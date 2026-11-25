@@ -24,7 +24,7 @@ class FieldScore:
         return self.counts["tp"]
 
     @property
-    def fp(self) -> int:  # 'wrong' = confidently wrong value -> counts as FP and FN (D4)
+    def fp(self) -> int:  # 'wrong' = confidently wrong value -> counts as FP and FN
         return self.counts["fp"] + self.counts["wrong"]
 
     @property

@@ -16,7 +16,7 @@ Cached stages still get a span (docintel.cache_hit=true) carrying the original c
 but no LLM child span: no call was made.
 
 Privacy: the OpenAI instrumentation records full prompts, i.e. the whole contract. Fine for a
-local Phoenix; for a hosted backend set OPENINFERENCE_HIDE_INPUTS / _OUTPUTS (see D14).
+local Phoenix; for a hosted backend set OPENINFERENCE_HIDE_INPUTS / _OUTPUTS.
 """
 
 import os

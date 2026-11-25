@@ -4,7 +4,7 @@ Flags (never auto-fixes) cases where the highlighted span explicitly contradicts
 normalized answer, or a span exists but the answer is empty. Uses ONLY ground truth and
 CUAD text, never model outputs, so corrections can't be biased toward the model.
 
-Policy (D8): a flag becomes an override in evalsets/gt_overrides.json only if the span
+Policy: a flag becomes an override in evalsets/gt_overrides.json only if the span
 states the value explicitly and unambiguously. Interpretation calls stay as labelled.
 
 Run: uv run python scripts/audit_ground_truth.py
