@@ -32,10 +32,9 @@ as much, and it scored the same, so I kept the cheap one.
 Scans score about the same as typed PDFs (85.5 against 86.0). For scans I send
 the page images to a vision model, which costs about $0.61 per 1,000 pages.
 
-> [!TIP]
-> I went through all 33 mistakes on the test set by hand. The model was wrong
-> in 16 of them. In 14, the lawyers' label was wrong or missing, which puts a
-> ceiling on any score measured against this dataset.
+I went through all 33 mistakes on the test set by hand.
+The model was wrong in 16 of them.
+In 14, the lawyers' label was wrong or missing, which puts a ceiling on any score measured against this dataset.
 
 The whole project, every experiment included, cost $0.93 in API calls. The full
 results tables, with confidence intervals, are in [docs/RESULTS.md](docs/RESULTS.md).
