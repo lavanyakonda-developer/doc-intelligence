@@ -117,3 +117,22 @@ def test_failed_calls_are_recorded_not_raised(tmp_path, monkeypatch, response, s
     e.__dict__["client"] = SimpleNamespace(responses=SimpleNamespace(parse=lambda **kw: response))
     r = e.extract("doc", "text")
     assert r.status == status and r.record is None and r.input_tokens == 100
+
+
+def test_default_schema_keeps_existing_run_ids():
+    # Adding RunConfig.schema must not move existing caches: the committed snapshot's id
+    # was computed before the field existed.
+    cfg = RunConfig("gpt-6-luna", "low", "extract_v3", "pypdf", "clean", 0)
+    assert cfg.run_id == "6-luna-low-extract_v3-pypdf-clean-r0-bb123e85"
+    vf = RunConfig("gpt-6-luna", "low", "extract_v3", schema="llm-v1-value-first")
+    assert vf.run_id != cfg.run_id
+
+
+def test_value_first_schema_orders_value_before_evidence():
+    from docintel.extraction.llm_schema import SCHEMAS
+
+    vf = SCHEMAS["llm-v1-value-first"].model_json_schema()["$defs"]
+    assert list(vf["DateOutVF"]["properties"]) == ["value", "evidence"]
+    assert list(vf["BoolOutVF"]["properties"]) == ["present", "evidence"]
+    ev = SCHEMAS["llm-v1"].model_json_schema()["$defs"]
+    assert list(ev["DateOut"]["properties"]) == ["evidence", "value"]

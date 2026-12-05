@@ -36,10 +36,17 @@ def main() -> None:
     ap.add_argument("--split", choices=["dev", "test", "all", "degraded"], default="dev")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--replicate", type=int, default=0)
+    ap.add_argument("--schema", default="llm-v1", help="llm-v1 | llm-v1-value-first (ablation)")
     args = ap.parse_args()
 
     cfg = RunConfig(
-        args.model, args.effort, args.prompt, args.parser, args.condition, args.replicate
+        args.model,
+        args.effort,
+        args.prompt,
+        args.parser,
+        args.condition,
+        args.replicate,
+        args.schema,
     )
     golden = golden_set()
     if args.split == "degraded":

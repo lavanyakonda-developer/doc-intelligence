@@ -81,3 +81,66 @@ class LLMExtraction(_Strict):
     termination_for_convenience: BoolOut
     change_of_control: BoolOut
     cap_on_liability: ClauseOut
+
+
+# --- Ablation: value BEFORE evidence ------------------------------------------------------
+# Same fields and types, only the key order differs, so the model answers first and quotes
+# afterwards. Used to measure what "evidence first" buys (prompts/extract_v3_value_first.md).
+# Clause fields are unchanged: their quotes are the value.
+
+
+class TextOutVF(_Strict):
+    value: str | None
+    evidence: str | None
+
+
+class PartiesOutVF(_Strict):
+    value: list[str]
+    evidence: str | None
+
+
+class DateOutVF(_Strict):
+    value: DateStr | None
+    evidence: str | None
+
+
+class ExpirationOutVF(_Strict):
+    kind: Literal["date", "relative", "perpetual", "absent"]
+    date: DateStr | None
+    term: Term | None
+    anchor: Literal["effective_date", "agreement_date"] | None
+    evidence: str | None
+
+
+class DurationOutVF(_Strict):
+    kind: Literal["duration", "perpetual", "absent"]
+    term: Term | None
+    evidence: str | None
+
+
+class BoolOutVF(_Strict):
+    present: bool
+    evidence: str | None
+
+
+class LLMExtractionValueFirst(_Strict):
+    document_name: TextOutVF
+    parties: PartiesOutVF
+    agreement_date: DateOutVF
+    effective_date: DateOutVF
+    expiration_date: ExpirationOutVF
+    renewal_term: DurationOutVF
+    notice_period_to_terminate_renewal: DurationOutVF
+    governing_law: TextOutVF
+    non_compete: BoolOutVF
+    exclusivity: BoolOutVF
+    uncapped_liability: BoolOutVF
+    termination_for_convenience: BoolOutVF
+    change_of_control: BoolOutVF
+    cap_on_liability: ClauseOut
+
+
+SCHEMAS: dict[str, type[_Strict]] = {
+    SCHEMA_VERSION: LLMExtraction,
+    "llm-v1-value-first": LLMExtractionValueFirst,
+}

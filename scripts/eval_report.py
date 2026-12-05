@@ -194,6 +194,14 @@ def taxonomy() -> str:
         else f"draft labels, {n_final}/{len(rows)} reviewed"
     )
     out = table(["category", "error rows"], [[c, n] for c, n in cat.most_common()])
+    verdicts = Counter(r.get("verdict") for r in rows if r.get("verdict"))
+    if verdicts:
+        out = (
+            "Human verdicts (who was wrong):\n\n"
+            + table(["verdict", "error rows"], [[v, n] for v, n in verdicts.most_common()])
+            + "\nCategories:\n\n"
+            + out
+        )
     return (
         f"{len(rows)} (doc, field) error rows, {src}. A list field's items are one row.\n\n" + out
     )

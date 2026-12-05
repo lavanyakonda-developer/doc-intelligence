@@ -14,7 +14,7 @@ from functools import cached_property
 from openai import OpenAI
 
 from docintel.config import PROJECT_ROOT, get_settings
-from docintel.extraction.llm_schema import SCHEMA_VERSION, LLMExtraction
+from docintel.extraction.llm_schema import SCHEMA_VERSION, SCHEMAS, LLMExtraction
 from docintel.extraction.to_record import to_record
 from docintel.llm.pricing import cost_usd
 
@@ -30,6 +30,9 @@ class RunConfig:
     parser: str = "pypdf"
     condition: str = "clean"
     replicate: int = 0  # >0 = repeat of the same config, to measure run-to-run variance
+    # Output schema (llm_schema.SCHEMAS). The run-id key already carried "schema", so the
+    # default produces the same run ids, and caches, as before this field existed.
+    schema: str = SCHEMA_VERSION
 
     @property
     def prompt_text(self) -> str:
@@ -42,7 +45,7 @@ class RunConfig:
     @property
     def run_id(self) -> str:
         key = json.dumps(
-            {**asdict(self), "prompt_hash": self.prompt_hash, "schema": SCHEMA_VERSION},
+            {**asdict(self), "prompt_hash": self.prompt_hash, "schema": self.schema},
             sort_keys=True,
         )
         short = self.model.replace("gpt-", "")
@@ -87,7 +90,7 @@ class Extractor:
             **asdict(self.cfg),
             "run_id": self.cfg.run_id,
             "prompt_hash": self.cfg.prompt_hash,
-            "schema_version": SCHEMA_VERSION,
+            "schema_version": self.cfg.schema,
         }
         (self.dir / "config.json").write_text(json.dumps(meta, indent=2))
 
@@ -136,7 +139,7 @@ class Extractor:
                 model=self.cfg.model,
                 instructions=self.cfg.prompt_text,  # stable prefix -> eligible for prompt caching
                 input=payload,
-                text_format=LLMExtraction,
+                text_format=SCHEMAS[self.cfg.schema],
                 reasoning={"effort": self.cfg.effort},
                 max_output_tokens=16000,
             )
@@ -166,8 +169,8 @@ class Extractor:
         if refusal:
             return ExtractionResult(**base, **usage, status="refused", detail=refusal)
 
-        parsed: LLMExtraction = r.output_parsed
-        record, errors = to_record(doc_id, parsed)
+        parsed = r.output_parsed
+        record, errors = to_record(doc_id, LLMExtraction.model_validate(parsed.model_dump()))
         return ExtractionResult(
             doc_id=doc_id,
             run_id=self.cfg.run_id,

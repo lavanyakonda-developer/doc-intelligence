@@ -11,8 +11,12 @@ misreading from a debatable label; a human review pass (evalsets/error_review.cs
   extra            model returned a value, GT has none (over-inclusive OR missing label)
   extra_items      list field: predicted items that match no GT item
   missed_items     list field: GT items not predicted
-Review-only categories: label_issue (GT debatable / inconsistent), match_rule (our matcher
-judged a correct answer wrong), copy_error (model altered text while copying it).
+Review-only categories: label_issue (GT wrong or inconsistent), match_rule (our matcher
+judged a correct answer wrong), copy_error (model altered text while copying it), ambiguous
+(the contract supports more than one reading).
+
+The human verdict column (model wrong / label wrong / ambiguous / scorer wrong) is the
+reviewer's call; final_category refines "model wrong" into the mechanical categories above.
 """
 
 import json
@@ -23,8 +27,10 @@ from docintel.schema.evidence import normalize_for_match
 
 CATEGORIES = [
     "missed", "format", "ungrounded", "misread", "wrong_clause", "extra",
-    "extra_items", "missed_items", "label_issue", "match_rule", "copy_error",
+    "extra_items", "missed_items", "label_issue", "match_rule", "copy_error", "ambiguous",
 ]  # fmt: skip
+
+VERDICTS = ["model wrong", "label wrong", "ambiguous", "scorer wrong"]
 
 
 def same_passage(a: str | None, b: str | None) -> bool:

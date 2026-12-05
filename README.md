@@ -35,7 +35,7 @@ flowchart LR
     PDF[PDF upload] --> R{text layer?}
     R -- yes --> P[pypdf<br/>free]
     R -- no / scan --> V[vision LLM<br/>$0.61 / 1k pages]
-    P --> X[LLM extraction<br/>structured output, evidence first]
+    P --> X[LLM extraction<br/>structured output, quote + value]
     V --> X
     X --> N[normalize<br/>dates, durations, jurisdictions]
     N --> VAL[validate<br/>grounding · value↔quote · cross-field]
@@ -100,9 +100,13 @@ match-threshold sensitivity, are in [`docs/RESULTS.md`](docs/RESULTS.md).
 
 ### Worked
 
-- Evidence before value in the output schema. The model writes the quote first,
-  then the answer. Every quote is then located in the document (exact match
-  first, then fuzzy), which gives the UI character offsets for highlighting.
+- Making every value carry a quote. Every quote is located in the document
+  (exact match first, then fuzzy), which gives the UI character offsets for
+  highlighting. 92.7% of quotes overlap the clause the lawyers highlighted, and
+  most of the rest are correct answers quoted from another place that says the
+  same thing. The order didn't matter: putting the value before the quote
+  scored the same (84.6 vs 84.9 mean F1 over 3 runs, all paired CIs include 0)
+  and only left a few more quotes failing grounding.
 - Letting code do the arithmetic. The model reports "5 years from the Effective
   Date" and code computes the date. Derived dates scored 100% on the test set.
 - Measuring noise before comparing anything. Three replicates of the same
@@ -125,12 +129,14 @@ match-threshold sensitivity, are in [`docs/RESULTS.md`](docs/RESULTS.md).
   stronger signal (89.9% vs 43.8% accuracy), but it costs 3×.
 - Docling was fine on light scans but lost 15% of clauses on heavy ones, and
   Apple GPU acceleration crashed on macOS 14, so it ran on CPU only.
-- Label noise caps the score. Reviewing test errors turned up near-identical
-  change-of-control clauses labelled _True_ in one contract and _False_ in
-  another, and textbook termination-for-convenience clauses ("either party on
-  60 days' notice") left unlabelled. The official metric still uses the labels
-  as they are, and the error taxonomy reports how much of the error comes from
-  label noise.
+- Label noise caps the score. A hand review of all 33 test errors found the
+  model wrong in 16, the CUAD label wrong in 14, the matcher wrong in 1, and 2
+  genuinely ambiguous. Examples: near-identical change-of-control clauses
+  labelled _True_ in one contract and _False_ in another, and textbook
+  termination-for-convenience clauses ("either party on 60 days' notice") left
+  unlabelled. The official metric still uses the labels as they are; the review
+  is reported next to it in [`docs/RESULTS.md`](docs/RESULTS.md). A spot check
+  of 10 random answers scored correct confirmed all 10.
 
 ## Run locally
 
