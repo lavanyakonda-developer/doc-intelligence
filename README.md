@@ -69,10 +69,23 @@ real pipeline output that I computed once.
 Each contract also shows up as a trace in [Arize Phoenix](https://github.com/Arize-ai/phoenix),
 tagged with which fields were right or wrong.
 
-## Built with
+## Tech stack
 
-Python, OpenAI (structured outputs and vision), pypdf, DuckDB, FastAPI,
-OpenTelemetry and Arize Phoenix, React and TypeScript, GitHub Actions.
+| Area | Tools | What I used them for |
+|---|---|---|
+| LLM | OpenAI API (gpt-6-luna), Structured Outputs | Extracting all 14 fields in one call, always as valid JSON |
+| Data models | Pydantic, pydantic-settings | The output schema, typed records, API models, and config loaded from `.env` |
+| PDF reading | pypdf, pypdfium2 | Reading the text layer, and turning scanned pages into images for the vision model |
+| OCR (compared, not shipped) | Docling, RapidOCR | The local OCR option I tested against the vision model on scans |
+| Matching | RapidFuzz | Finding the model's quotes in the contract when the text isn't an exact match |
+| Storage and analytics | DuckDB | Storing results, running the saved queries, and holding the eval database |
+| API | FastAPI, Uvicorn | The upload and job API, with interactive docs at `/docs` |
+| Tracing | OpenTelemetry, OpenInference, Arize Phoenix | One trace per contract, with eval results attached |
+| Evaluation | Custom harness (DuckDB, bootstrap resampling), CUAD | Scoring against lawyer labels, with confidence intervals |
+| Test data | Pillow, NumPy, tiktoken | Making synthetic scans, and sizing contracts in tokens when picking the test set |
+| Python tooling | uv, Ruff, pytest, pre-commit, gitleaks | Python 3.12 and dependencies, lint and format, 160+ tests, blocking leaked secrets |
+| Frontend | React, TypeScript, Vite, Vitest, Testing Library | The demo UI and its tests. TypeScript types are generated from the Pydantic models |
+| CI and hosting | GitHub Actions, GitHub Pages | Lint, tests and the accuracy check on every push, and hosting the demo |
 
 ## Run it
 
