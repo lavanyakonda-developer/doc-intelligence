@@ -193,8 +193,9 @@ the OTel API, so with tracing off (tests, CI) it costs nothing.
 
 Traces are also linked to eval results. After a traced run, the eval harness
 attaches each field's outcome (correct, partial or wrong against the CUAD
-label) and a per-document F1 to that document's trace. A question like _"show
-me every contract where governing law was wrong"_ is then a filter in Phoenix,
+label) and a per-document F1 to that document's root span. A question like
+_"show me every contract where uncapped liability was wrong"_ is then a filter
+on Phoenix's Spans tab, `annotations['uncapped_liability'].label == 'wrong'`,
 and one click opens the exact prompt, response and validator verdict.
 
 ```bash
@@ -202,7 +203,19 @@ make phoenix   # UI on http://localhost:6006
 make traces    # traced golden-set run (~$0.06) + eval annotations (449 on 30 traces)
 ```
 
-<!-- SCREENSHOTS: trace tree · annotation filter (governing_law == wrong) · span attributes -->
+One contract's trace. Validation failed `non_compete`, so a retry call follows;
+the eval outcomes for all 15 fields sit on the root span as annotations:
+
+![Phoenix trace tree with parse, extract, validate and retry spans](docs/img/phoenix-trace-tree.png)
+
+Every contract where uncapped liability was scored wrong, found with one filter:
+
+![Phoenix Spans tab filtered to uncapped_liability == wrong, 3 results](docs/img/phoenix-annotation-filter.png)
+
+Attributes on the root span: parser, pages, run id (model, prompt and replicate),
+cost from our own price table, and the fields that need review:
+
+![process_pdf span attributes in Phoenix](docs/img/phoenix-span-attributes.png)
 
 ## Engineering
 
