@@ -9,6 +9,7 @@ import re
 from collections import Counter
 from pathlib import Path
 
+from docintel.corpus import EXTENDED_SPLIT
 from docintel.eval.db import build
 from docintel.eval.match import CLAUSE_F1_THRESHOLD, PARTY_THRESHOLD, match
 from docintel.eval.metrics import (
@@ -79,25 +80,42 @@ def paired(con) -> str:
     return table(["comparison", "ΔF1", "95% CI", "P(not better)"], rows)
 
 
-def per_field(con) -> str:
+def splits_counts_by(con, rid: str, column: str, splits: tuple[str, ...]) -> dict[str, dict]:
+    """counts_by over several splits (docs are disjoint across splits, so dicts just merge)."""
+    out: dict[str, dict] = {}
+    for s in splits:
+        for g, c in counts_by(con, rid, column, split=s).items():
+            out.setdefault(g, {}).update(c)
+    return out
+
+
+def splits_list_macro(con, rid: str, field: str, splits: tuple[str, ...]) -> float | None:
+    if len(splits) == 1:
+        return list_field_macro(con, rid, field, split=splits[0])
+    counts = {}
+    for s in splits:
+        counts |= doc_counts(con, rid, split=s, where=f"field = '{field}'")
+    scored = [prf(*c)[2] for c in counts.values() if sum(c)]
+    return sum(scored) / len(scored) if scored else None
+
+
+def per_field(con, splits: tuple[str, ...] = ("test",)) -> str:
     rid = run_id(con, PRODUCTION)
-    groups = counts_by(con, rid, "field", split="test")
+    groups = splits_counts_by(con, rid, "field", splits)
     rows = []
     for f in FIELDS:
         c = groups.get(f.name, {})
         p, r, f1 = prf(*total(c))
-        macro = (
-            list_field_macro(con, rid, f.name, split="test") if f.type == "entity_list" else None
-        )
+        macro = splits_list_macro(con, rid, f.name, splits) if f.type == "entity_list" else None
         tp, fp, fn = total(c)
         rows.append([f.name, f.type, pct(p), pct(r), pct(f1), pct(macro), tp, fp, fn])
     return table(["field", "type", "P", "R", "micro F1", "doc-macro F1", "tp", "fp", "fn"], rows)
 
 
-def breakdown(con, column: str, label: str, *, where_split: str | None = "test") -> str:
+def breakdown(con, column: str, label: str, *, splits: tuple[str, ...] = ("test",)) -> str:
     rid = run_id(con, PRODUCTION)
     rows = []
-    for g, c in sorted(counts_by(con, rid, column, split=where_split).items()):
+    for g, c in sorted(splits_counts_by(con, rid, column, splits).items()):
         tp, fp, fn = total(c)
         if tp + fp + fn == 0:
             continue
@@ -163,8 +181,8 @@ def threshold_sweep(con) -> str:
 def doc_name_containment(con) -> str:
     rid = run_id(con, PRODUCTION)
     rows = con.execute(
-        "SELECT doc_id, pred, gold FROM outcomes WHERE run_id = ? AND field = 'document_name' "
-        "AND outcome = 'wrong'",
+        "SELECT doc_id, pred, gold FROM outcomes JOIN docs USING (doc_id) WHERE run_id = ? "
+        "AND field = 'document_name' AND outcome = 'wrong' AND split IN ('dev', 'test')",
         [rid],
     ).fetchall()
     out = []
@@ -178,6 +196,35 @@ def doc_name_containment(con) -> str:
             ]
         )
     return table(["doc", "predicted", "gold", "one contains the other"], out)
+
+
+EXTENDED = ("test", EXTENDED_SPLIT)
+
+
+def larger_test_set(con) -> str:
+    """Production config on 22 test + 128 test_ext docs: how much do the CIs tighten?"""
+    rid = run_id(con, PRODUCTION)
+    rows = []
+    for label, splits in [
+        ("test (original 22)", ("test",)),
+        (f"{EXTENDED_SPLIT} (128 new)", (EXTENDED_SPLIT,)),
+        ("test + test_ext (150)", EXTENDED),
+    ]:
+        c = {}
+        for s in splits:
+            c |= doc_counts(con, rid, split=s)
+        e = bootstrap_f1(c)
+        p, r, _ = prf(*total(c))
+        rows.append([label, e.n_docs, pct(p), pct(r), e.fmt(), f"{100 * (e.hi - e.lo):.1f}"])
+    return (
+        "gpt-6-luna, prompt v3, pypdf, r0 (one run; the 128 docs were scored on CUAD labels "
+        "as they are, no label review). The sections above stay on the 22 test docs.\n\n"
+        + table(["docs", "n", "P", "R", "micro F1 [95% CI]", "CI width"], rows)
+        + "\nPer field, 150 docs:\n\n"
+        + per_field(con, EXTENDED)
+        + "\nBy field type, 150 docs:\n\n"
+        + breakdown(con, "type", "field type", splits=EXTENDED)
+    )
 
 
 def taxonomy() -> str:
@@ -227,6 +274,7 @@ def main() -> None:
         ),
         "Document name: wrong predictions, containment check": doc_name_containment(con),
         "Error taxonomy (production config, test; see evalsets/error_review.csv)": taxonomy(),
+        "Larger test set: 150 contracts (test + test_ext)": larger_test_set(con),
     }
     body = "".join(f"### {k}\n\n{v}\n" for k, v in parts.items())
     print(body)

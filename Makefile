@@ -37,6 +37,7 @@ validate:         ## Phase 5: retry + self-consistency + abstention table -> doc
 
 eval:             ## Phase 6: DuckDB + all breakdowns -> RESULTS.md, error CSV, regression gate ($0)
 	uv run python scripts/error_review.py
+	uv run python scripts/error_review.py --split test_ext
 	uv run python scripts/eval_report.py > /dev/null
 	uv run python scripts/eval_check.py
 

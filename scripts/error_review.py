@@ -5,8 +5,12 @@ still exist, keyed by (doc_id, field), so the review survives prompt/model chang
 Prints the category summary (final_category if reviewed, else draft, else auto).
 
   uv run python scripts/error_review.py
+  uv run python scripts/error_review.py --split test_ext   # -> evalsets/error_review_ext.csv
+
+The extended test set gets its own file, so error_review.csv stays the reviewed 22-doc set.
 """
 
+import argparse
 import csv
 from collections import Counter
 from pathlib import Path
@@ -15,7 +19,11 @@ from docintel.eval.db import connect
 from docintel.eval.taxonomy import CATEGORIES, VERDICTS, error_rows
 
 PRODUCTION = "6-luna-low-extract_v3-pypdf-clean-r0"
-CSV = Path(__file__).resolve().parents[1] / "evalsets" / "error_review.csv"
+EVALSETS = Path(__file__).resolve().parents[1] / "evalsets"
+CSV_BY_SPLIT = {
+    "test": EVALSETS / "error_review.csv",
+    "test_ext": EVALSETS / "error_review_ext.csv",
+}
 HUMAN = ["draft_category", "final_category", "verdict", "note"]
 COLUMNS = ["doc_id", "field", "outcomes", "auto_category", *HUMAN, "pred", "gold",
            "pred_evidence", "gold_evidence"]  # fmt: skip
@@ -26,6 +34,10 @@ def category(row: dict) -> str:
 
 
 def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--split", choices=list(CSV_BY_SPLIT), default="test")
+    args = ap.parse_args()
+    CSV = CSV_BY_SPLIT[args.split]
     con = connect()
     (rid,) = con.execute(
         "SELECT run_id FROM runs WHERE starts_with(run_id, ?)", [PRODUCTION]
@@ -35,7 +47,7 @@ def main() -> None:
         with open(CSV) as f:
             old = {(r["doc_id"], r["field"]): r for r in csv.DictReader(f)}
     rows = []
-    for r in error_rows(con, rid):
+    for r in error_rows(con, rid, args.split):
         prev = old.get((r["doc_id"], r["field"]), {})
         for h in HUMAN:
             r[h] = prev.get(h, "")

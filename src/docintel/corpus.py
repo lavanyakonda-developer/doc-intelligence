@@ -34,11 +34,20 @@ def reference_text(doc_id: str) -> str:
     return (CUAD / "full_contract_txt" / f"{doc_id}.txt").read_text(errors="ignore")
 
 
-def golden_set() -> list[dict]:
+# The 30-doc golden set is split dev/test. EXTENDED_SPLIT holds the 128 extra held-out docs
+# (scripts/select_extended.py) that grow the test set to 150 for tighter CIs. They are opt-in
+# (extended=True) so every existing experiment keeps scoring exactly the original 30 docs.
+CORE_SPLITS = ("dev", "test")
+EXTENDED_SPLIT = "test_ext"
+
+
+def golden_set(*, extended: bool = False) -> list[dict]:
     with open(EVALSETS / "golden_set.csv") as f:
-        return list(csv.DictReader(f))
+        rows = list(csv.DictReader(f))
+    return rows if extended else [r for r in rows if r["split"] in CORE_SPLITS]
 
 
-def ground_truth() -> dict[str, dict]:
+def ground_truth(*, extended: bool = False) -> dict[str, dict]:
     lines = (EVALSETS / "ground_truth.jsonl").read_text().splitlines()
-    return {(item := json.loads(line))["doc_id"]: item for line in lines}
+    items = [json.loads(line) for line in lines]
+    return {i["doc_id"]: i for i in items if extended or i["split"] in CORE_SPLITS}

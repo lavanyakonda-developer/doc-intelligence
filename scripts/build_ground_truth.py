@@ -119,13 +119,15 @@ def main() -> None:
 
     print(f"\nwrote {OUT.relative_to(ROOT)}: {len(out)} records")
     dev, test = class_balance(out, "dev"), class_balance(out, "test")
-    print(f"{'field':38s} {'type':12s} dev pos/neg   test pos/neg   excluded")
+    ext = class_balance(out, "test_ext")  # extended test set (scripts/select_extended.py)
+    print(f"{'field':38s} {'type':12s} dev pos/neg   test pos/neg   ext pos/neg   excluded")
     for spec in FIELDS:
-        d, t = dev[spec.name], test[spec.name]
-        exc = d.get("excluded", 0) + t.get("excluded", 0)
+        d, t, e = dev[spec.name], test[spec.name], ext.get(spec.name, {})
+        exc = d.get("excluded", 0) + t.get("excluded", 0) + e.get("excluded", 0)
         print(
             f"{spec.name:38s} {spec.type:12s} {d.get('pos', 0):3d}/{d.get('neg', 0):<3d}"
-            f"        {t.get('pos', 0):3d}/{t.get('neg', 0):<3d}         {exc}"
+            f"        {t.get('pos', 0):3d}/{t.get('neg', 0):<3d}"
+            f"         {e.get('pos', 0):3d}/{e.get('neg', 0):<3d}        {exc}"
         )
 
 

@@ -1,7 +1,7 @@
 # docintel
 
 [![CI](https://github.com/lavanyakonda-developer/doc-intelligence/actions/workflows/ci.yml/badge.svg)](https://github.com/lavanyakonda-developer/doc-intelligence/actions/workflows/ci.yml)
-![F1 84.5](https://img.shields.io/badge/F1-84.5-2ea44f)
+![F1 87.2](https://img.shields.io/badge/F1-87.2-2ea44f)
 ![Cost per contract](https://img.shields.io/badge/cost-%240.002%20per%20contract-0969da)
 ![Scans supported](https://img.shields.io/badge/scanned%20PDFs-supported-8250df)
 ![Python 3.12](https://img.shields.io/badge/python-3.12-3776ab)
@@ -18,25 +18,26 @@ Pick a contract, click a field, and the clause it came from is highlighted.
 
 ## How well it works
 
-I tested it on 30 real contracts from [CUAD](https://www.atticusprojectai.org/cuad),
-a public dataset labelled by lawyers. I tuned on 8 of them and kept the other
-22 aside for the final numbers.
+I tested it on real contracts from [CUAD](https://www.atticusprojectai.org/cuad),
+a public dataset labelled by lawyers. I tuned on 8 of them and kept 150 aside
+for the final numbers.
 
-On those 22 contracts it scores 84.5 F1. Governing law, notice periods and
-expiration dates score between 96 and 100. Liability clauses are the hardest,
-at about 76.
+On those 150 contracts it scores 87.2 F1 (95% CI 84.9 to 89.3). I first
+measured it on 22 contracts and got 84.5, but the interval was ±9 points, so I
+added 128 more. Governing law, notice periods and expiration dates score
+between 92 and 97. Liability clauses are the hardest, at about 76.
 
 It costs about $0.002 per contract. I also tried a model that costs ten times
-as much, and it scored the same, so I kept the cheap one.
+as much, and on the original 22 contracts it scored the same, so I kept the cheap one.
 
 Scans score about the same as typed PDFs (85.5 against 86.0). For scans I send
 the page images to a vision model, which costs about $0.61 per 1,000 pages.
 
-I went through all 33 mistakes on the test set by hand.
+I went through all 33 mistakes on the original 22 contracts by hand.
 The model was wrong in 16 of them.
 In 14, the lawyers' label was wrong or missing, which puts a ceiling on any score measured against this dataset.
 
-The whole project, every experiment included, cost $0.93 in API calls. The full
+The whole project, every experiment included, cost $1.23 in API calls. The full
 results tables, with confidence intervals, are in [docs/RESULTS.md](docs/RESULTS.md).
 
 ## How it works
@@ -210,6 +211,11 @@ make parsers    # compare pypdf, Docling and the vision model
 make extract    # run extraction
 make eval       # scores, confidence intervals, error breakdown
 ```
+
+For the 128-contract extended test set, run
+`uv run python scripts/select_extended.py`, then
+`uv run python scripts/run_extraction.py --model gpt-6-luna --prompt extract_v3 --split test_ext --parse --retry`,
+then `make eval`.
 
 Every run is cached, so re-running costs nothing.
 

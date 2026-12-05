@@ -4,6 +4,8 @@
   uv run python scripts/run_extraction.py --model gpt-6.1-terra --split test
   uv run python scripts/run_extraction.py --model gpt-6-luna --parser vision-gpt-6-luna \
       --condition heavy --split degraded
+  uv run python scripts/run_extraction.py --model gpt-6-luna --prompt extract_v3 \
+      --split test_ext --parse --retry      # extended test set (128 docs), production config
 
 Results are cached per (config, doc): re-running only pays for docs not done yet.
 """
@@ -13,10 +15,11 @@ import json
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict
 
-from docintel.corpus import golden_set, ground_truth
+from docintel.corpus import EXTENDED_SPLIT, find_pdf, golden_set, ground_truth
 from docintel.eval.score import format_table, score
 from docintel.extraction.extractor import Extractor, RunConfig
-from docintel.parsing.base import CACHE_DIR, ParseResult
+from docintel.parsing.base import CACHE_DIR, ParseResult, parse_cached
+from docintel.validation.pipeline import process
 
 
 def load_parse(parser: str, condition: str, doc_id: str) -> str:
@@ -33,10 +36,17 @@ def main() -> None:
     ap.add_argument("--prompt", default="extract_v1")
     ap.add_argument("--parser", default="pypdf")
     ap.add_argument("--condition", default="clean")
-    ap.add_argument("--split", choices=["dev", "test", "all", "degraded"], default="dev")
+    # "all" = the original 30 (dev + test); test_ext is only ever run explicitly.
+    ap.add_argument(
+        "--split", choices=["dev", "test", "all", "degraded", EXTENDED_SPLIT], default="dev"
+    )
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--replicate", type=int, default=0)
     ap.add_argument("--schema", default="llm-v1", help="llm-v1 | llm-v1-value-first (ablation)")
+    ap.add_argument("--parse", action="store_true", help="pypdf-parse docs missing from the cache")
+    ap.add_argument(
+        "--retry", action="store_true", help="validate + retry failing fields once (production)"
+    )
     args = ap.parse_args()
 
     cfg = RunConfig(
@@ -48,16 +58,31 @@ def main() -> None:
         args.replicate,
         args.schema,
     )
-    golden = golden_set()
+    golden = golden_set(extended=args.split == EXTENDED_SPLIT)
     if args.split == "degraded":
         docs = [d["file"] for d in golden if d["degraded"] == "True"]
     else:
         docs = [d["file"] for d in golden if args.split in ("all", d["split"])]
 
+    if args.parse:
+        assert (cfg.parser, cfg.condition) == ("pypdf", "clean"), "--parse is pypdf/clean only"
+        from docintel.parsing.pypdf_parser import PypdfParser
+
+        for d in docs:
+            parse_cached(PypdfParser(), find_pdf(d), cfg.condition)
     ex = Extractor(cfg)
     texts = {d: load_parse(cfg.parser, cfg.condition, d) for d in docs}
     with ThreadPoolExecutor(args.workers) as pool:
         results = list(pool.map(lambda d: ex.extract(d, texts[d]), docs))
+    if args.retry:  # scoring stays on the first pass, as for every other run; this logs cost
+        done = [process(ex, d, texts[d]) for d in docs]
+        retried = [r for r in done if r.retry]
+        print(
+            f"retry: {len(retried)} docs retried, ${sum(r.retry.cost_usd for r in retried):.4f}"
+            f" (new calls ${sum(r.retry.cost_usd for r in retried if not r.retry.cached):.4f}),"
+            f" fixed {sum(len(r.fixed_by_retry) for r in done)}/"
+            f"{sum(len(r.failed_before) for r in done)} failed fields"
+        )
 
     print(f"run {cfg.run_id}  ({len(docs)} docs, split={args.split})")
     by_status = {}
@@ -74,7 +99,7 @@ def main() -> None:
         f"{sum(r.reasoning_tokens for r in results):,}) | latency mean {sum(secs) / len(secs):.1f}s"
         f" max {max(secs):.1f}s\n"
     )
-    gt = {d: g for d, g in ground_truth().items() if d in docs}
+    gt = {d: g for d, g in ground_truth(extended=True).items() if d in docs}
     print(format_table(score({r.doc_id: asdict(r) for r in results}, gt)))
 
 

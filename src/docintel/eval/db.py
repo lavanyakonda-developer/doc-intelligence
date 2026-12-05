@@ -1,8 +1,11 @@
 """Load every cached run into DuckDB so each breakdown is a SQL query, not a new script.
 
 Tables (rebuilt from scratch each time; the source of truth is data/runs/, so this is $0):
-  runs      one row per run: config (model, prompt, parser, condition, replicate) + cost
-  docs      one row per golden-set doc: split, length bucket, pages, contract type
+  runs      one row per run: config (model, prompt, parser, condition, replicate) + cost.
+            n_docs / cost / seconds cover the original 30 docs (dev + test) only; the
+            production run's extra test_ext docs are counted apart (n_ext_docs, ext_cost_usd)
+            so per-doc costs and the "30-doc runs" filter mean what they always meant.
+  docs      one row per golden-set doc (test_ext included): split, bucket, pages, type
   outcomes  one row per match outcome. Scalar fields give 1 row per (run, doc, field);
             list fields (parties) give 1 row per matched/unmatched ITEM, so `item` > 0.
 
@@ -15,7 +18,7 @@ from pathlib import Path
 import duckdb
 
 from docintel.config import PROJECT_ROOT
-from docintel.corpus import CONDITIONS, golden_set, ground_truth
+from docintel.corpus import CONDITIONS, EXTENDED_SPLIT, golden_set, ground_truth
 from docintel.eval.score import score
 from docintel.extraction.extractor import RUNS
 from docintel.extraction.llm_schema import LLMExtraction
@@ -30,7 +33,8 @@ SCHEMA = """
 CREATE TABLE runs (
     run_id VARCHAR PRIMARY KEY, model VARCHAR, effort VARCHAR, prompt VARCHAR,
     parser VARCHAR, condition VARCHAR, replicate INTEGER,
-    n_docs INTEGER, n_ok INTEGER, cost_usd DOUBLE, seconds DOUBLE
+    n_docs INTEGER, n_ok INTEGER, cost_usd DOUBLE, seconds DOUBLE,
+    n_ext_docs INTEGER, ext_cost_usd DOUBLE
 );
 CREATE TABLE docs (
     doc_id VARCHAR PRIMARY KEY, split VARCHAR, bucket VARCHAR, pages INTEGER,
@@ -120,22 +124,26 @@ def build(
                 g["file"], g["split"], g["bucket"], int(g["pages"]), int(g["tokens"]),
                 g["contract_type"], g["degraded"] == "True",
             )
-            for g in golden_set()
+            for g in golden_set(extended=True)
         ],
     )  # fmt: skip
-    gt = ground_truth()
+    gt = ground_truth(extended=True)
+    ext = {d for d, g in gt.items() if g["split"] == EXTENDED_SPLIT}
     for run in sorted(p for p in runs_dir.iterdir() if (p / "config.json").exists()):
         cfg, results = _load_run(run, rederive)
         if cfg["condition"] not in CONDITIONS:  # product traffic ('upload'): no ground truth
             continue
+        core = [r for d, r in results.items() if d not in ext]
+        extra = [r for d, r in results.items() if d in ext]
         con.execute(
-            "INSERT INTO runs VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO runs VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 cfg["run_id"], cfg["model"], cfg["effort"], cfg["prompt"], cfg["parser"],
-                cfg["condition"], cfg["replicate"], len(results),
-                sum(r["status"] == "ok" for r in results.values()),
-                sum(r.get("cost_usd", 0) for r in results.values()),
-                sum(r.get("seconds", 0) for r in results.values()),
+                cfg["condition"], cfg["replicate"], len(core),
+                sum(r["status"] == "ok" for r in core),
+                sum(r.get("cost_usd", 0) for r in core),
+                sum(r.get("seconds", 0) for r in core),
+                len(extra), sum(r.get("cost_usd", 0) for r in extra),
             ),
         )  # fmt: skip
         rows = run_rows(cfg, results, gt)

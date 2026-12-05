@@ -17,8 +17,11 @@ Budget target: **< $5 total API spend**. Prices: [OpenAI pricing](https://develo
 | 2026-11-13 | Phase 8 API end-to-end test (live server, 1 fresh contract) | gpt-6-luna | 1 doc / 4 pages | ~5k | ~1k | 0.0005 | API tests use a fake pipeline: $0 |
 | 2026-11-13 | Phase 9 static demo export (30 contracts, cached) | n/a | cached | 0 | 0 | 0.00 | no API calls |
 | 2026-11-13 | Phase 10 traced golden-set run (replicate r3, fresh calls so LLM spans exist) | gpt-6-luna | 30 docs | ~400k | ~20k | 0.064 | F1 86.4 vs 86.9/86.0/85.4 for r0–r2: inside the replicate noise |
+| 2026-12-05 | Ablation: value-first schema (llm-v1-value-first), 22 test docs × 3 replicates | gpt-6-luna | 22 docs × 3 runs | 1,217,937 (852,272 cached) | 62,062 | 0.076 | r0 $0.047; r1/r2 hit the prompt cache ($0.014 each) |
+| 2026-12-05 | Quote-overlap check (scripts/evidence_overlap.py) | n/a | cached runs | 0 | 0 | 0.00 | no API calls |
+| 2026-12-05 | Extended test set: production config (v3, pypdf, r0) on 128 new test_ext docs, + validation retry | gpt-6-luna | 128 docs (18 retried) | 1,993,347 (435,100 cached) | 121,257 | 0.221 | extraction $0.210 + retries $0.011; estimate was $0.23. Test set now 150 docs: F1 87.2 [84.9, 89.3] |
 
-**Running total: ~$0.93** (Phase 3: $0.105, Phase 4: $0.750, Phase 5: $0.010, Phase 7: $0.003, Phase 8: $0.0005, Phase 10: $0.064)
+**Running total: ~$1.23** (Phase 3: $0.105, Phase 4: $0.750, Phase 5: $0.010, Phase 7: $0.003, Phase 8: $0.0005, Phase 10: $0.064, Ablation: $0.076, Extended test set: $0.221)
 
 Per-document extraction cost, first (uncached) run, ~13.5k input tokens: **gpt-6-luna ≈ $0.002**, **gpt-6.1-terra ≈ $0.021**.
 
