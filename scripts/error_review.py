@@ -8,6 +8,8 @@ Prints the category summary (final_category if reviewed, else draft, else auto).
   uv run python scripts/error_review.py --split test_ext   # -> evalsets/error_review_ext.csv
 
 The extended test set gets its own file, so error_review.csv stays the reviewed 22-doc set.
+demo_url opens the contract in the demo; it is blank for docs the demo does not include
+(everything in the extended set).
 """
 
 import argparse
@@ -15,6 +17,9 @@ import csv
 from collections import Counter
 from pathlib import Path
 
+from export_demo import key_for  # noqa: E402  (scripts/ is on sys.path)
+
+from docintel.corpus import golden_set
 from docintel.eval.db import connect
 from docintel.eval.taxonomy import CATEGORIES, VERDICTS, error_rows
 
@@ -24,8 +29,9 @@ CSV_BY_SPLIT = {
     "test": EVALSETS / "error_review.csv",
     "test_ext": EVALSETS / "error_review_ext.csv",
 }
+DEMO = "https://lavanyakonda-developer.github.io/doc-intelligence/#/c/"
 HUMAN = ["draft_category", "final_category", "verdict", "note"]
-COLUMNS = ["doc_id", "field", "outcomes", "auto_category", *HUMAN, "pred", "gold",
+COLUMNS = ["doc_id", "demo_url", "field", "outcomes", "auto_category", *HUMAN, "pred", "gold",
            "pred_evidence", "gold_evidence"]  # fmt: skip
 
 
@@ -46,8 +52,10 @@ def main() -> None:
     if CSV.exists():
         with open(CSV) as f:
             old = {(r["doc_id"], r["field"]): r for r in csv.DictReader(f)}
+    in_demo = {g["file"] for g in golden_set()}  # the demo shows only the golden set
     rows = []
     for r in error_rows(con, rid, args.split):
+        r["demo_url"] = DEMO + key_for(r["doc_id"]) if r["doc_id"] in in_demo else ""
         prev = old.get((r["doc_id"], r["field"]), {})
         for h in HUMAN:
             r[h] = prev.get(h, "")

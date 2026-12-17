@@ -62,7 +62,7 @@ web:              ## run the demo UI locally (http://localhost:5173/doc-intellig
 	cd web && npm install && npm run dev
 
 phoenix:          ## local Phoenix UI + trace collector on http://localhost:6006 (no account)
-	uvx --from "arize-phoenix==21.0.0" phoenix serve
+	uvx --from "arize-phoenix==21.0.0" --with "opentelemetry-sdk==1.45.2" phoenix serve
 
 traces:           ## traced golden-set run (~$0.05) + eval outcomes as span annotations
 	uv run --group observability python scripts/traced_run.py

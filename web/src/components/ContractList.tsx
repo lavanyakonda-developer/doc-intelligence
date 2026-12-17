@@ -16,7 +16,7 @@ export default function ContractList({ contracts, selectedKey, onSelect }: Props
   const needle = query.trim().toLowerCase();
   const visible = needle
     ? contracts.filter((c) =>
-        [c.document_name ?? "", ...c.parties].some((s) => s.toLowerCase().includes(needle)),
+        [c.document_name ?? "", c.doc_id, ...c.parties].some((s) => s.toLowerCase().includes(needle)),
       )
     : contracts;
 
@@ -25,13 +25,14 @@ export default function ContractList({ contracts, selectedKey, onSelect }: Props
       <input
         type="search"
         aria-label="Filter contracts"
-        placeholder="Filter by name or party"
+        placeholder="Filter by name, party or doc ID"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
       {visible.map((c) => (
         <button
           key={c.key}
+          title={c.doc_id}
           aria-pressed={c.key === selectedKey}
           onClick={() => onSelect(c.key)}
         >
